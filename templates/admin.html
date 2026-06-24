@@ -1,0 +1,327 @@
+{% extends "layout.html" %}
+
+{% block title %}Mnémosyne - Administration{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+
+    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8">
+        <div>
+            <h1 class="text-[#F5F5F5] mb-1 text-3xl font-bold">Administration Mnémosyne</h1>
+            <p class="text-[#F5F5F5] opacity-80">Gestion des synchronisations et scénarios SCODOC</p>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="space-y-3 mb-8">
+                {% for category, message in messages %}
+                    {% if category == 'error' %}
+                    <div class="message message-error">
+                        <span class="text-red-400">⚠️</span>
+                        {{ message }}
+                    </div>
+                    {% elif category == 'success' %}
+                    <div class="message message-success">
+                        <span class="text-green-400">✅</span>
+                        {{ message }}
+                    </div>
+                    {% else %}
+                    <div class="message message-loading">
+                        <span class="text-[#C4B89B]">ℹ️</span>
+                        {{ message }}
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <section class="card mb-8">
+        <div class="card-header">
+            <span class="text-[#C4B89B] text-xl">🔄</span>
+            <h2 class="card-title">Synchronisation SCODOC</h2>
+        </div>
+        <div class="space-y-4">
+            <p class="text-[#F5F5F5] opacity-80">
+                Synchronisez les données depuis SCODOC pour mettre à jour les indicateurs de cohortes.
+            </p>
+
+            <div id="syncStatus" class="message message-loading">
+                <span class="text-[#C4B89B]">⏳</span>
+                Prêt à synchroniser
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+                <form method="POST" action="{{ url_for('administration.synchroniser') }}">
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                    >
+                        <span class="text-[#F5F5F5]">🔄</span>
+                        Synchroniser maintenant
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <section class="card mb-8">
+        <div class="card-header">
+            <span class="text-[#C4B89B] text-xl">👥</span>
+            <h2 class="card-title">Gestion des Utilisateurs</h2>
+        </div>
+
+        <div class="space-y-6">
+            <p class="text-[#F5F5F5] opacity-80">
+                Créez et gérez les comptes utilisateurs pour l'application Mnémosyne.
+            </p>
+
+            <details class="p-4 bg-[#2B3E5F] border border-[#C4B89B]/30 rounded-lg">
+                <summary class="btn btn-secondary cursor-pointer select-none">
+                    <span class="text-[#F5F5F5]">➕</span>
+                    Ajouter un utilisateur
+                </summary>
+
+                <div class="space-y-4 mt-4">
+                    <h3 class="text-[#C4B89B] font-semibold">Nouvel utilisateur</h3>
+
+                    <form method="POST" action="{{ url_for('administration.add_user') }}" class="space-y-4">
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div class="form-group">
+                                <label for="newUsername" class="form-label">Nom d'utilisateur</label>
+                                <input type="text" id="newUsername" name="username" class="form-input" placeholder="Entrez le nom d'utilisateur" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="newPassword" class="form-label">Mot de passe</label>
+                                <input type="password" id="newPassword" name="password" class="form-input" placeholder="Entrez le mot de passe" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="userRole" class="form-label">Rôle</label>
+                                <select id="userRole" name="role" class="form-select">
+                                    <option value="admin">Administrateur</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3">
+                            <button type="submit" class="btn btn-primary">
+                                Ajouter l'utilisateur
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </details>
+
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse">
+                    <thead>
+                        <tr class="border-b border-[#C4B89B]/30">
+                            <th class="text-left p-3 text-[#C4B89B] font-semibold">Nom d'utilisateur</th>
+                            <th class="text-left p-3 text-[#C4B89B] font-semibold">Rôle</th>
+                            <th class="text-left p-3 text-[#C4B89B] font-semibold">Date de création</th>
+                            <th class="text-left p-3 text-[#C4B89B] font-semibold">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersList">
+                        {% if users %}
+                            {% for user in users %}
+                            <tr class="border-b border-[#C4B89B]/20 hover:bg-[#2B3E5F]/30 transition-colors">
+                                <td class="p-3 text-[#F5F5F5]">{{ user.username }}</td>
+                                <td class="p-3">
+                                    <span class="px-2 py-1 rounded-full text-xs font-medium
+                                        {% if user.role == 'admin' %}bg-[#C4B89B] text-[#2B3E5F]{% else %}bg-[#2B3E5F] text-[#F5F5F5]{% endif %}">
+                                        {{ user.role|title }}
+                                    </span>
+                                </td>
+                                <td class="p-3 text-[#F5F5F5] opacity-80">{{ user.created_at[:10] if user.created_at else '' }}</td>
+                                <td class="p-3">
+                                    {% if user.id != 1 %}
+                                    <form method="POST" action="{{ url_for('administration.delete_user', user_id=user.id) }}">
+                                        <button
+                                            type="submit"
+                                            class="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600 transition-colors text-sm"
+                                        >
+                                            Supprimer
+                                        </button>
+                                    </form>
+                                    {% else %}
+                                    <span class="text-[#6B6458] text-sm">Admin principal</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="4" class="p-8 text-center text-[#F5F5F5] opacity-60">
+                                    Aucun utilisateur enregistré.
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-header">
+            <span class="text-[#C4B89B] text-xl">⚙️</span>
+            <h2 class="card-title">Scénarios de mapping SCODOC</h2>
+        </div>
+
+        <div class="space-y-6">
+            <p class="text-[#F5F5F5] opacity-80">
+                Configurez les règles de mapping entre les données SCODOC et les indicateurs Mnémosyne.
+            </p>
+
+            <details class="p-4 bg-[#2B3E5F] border border-[#C4B89B]/30 rounded-lg">
+                <summary class="btn btn-secondary cursor-pointer select-none">
+                    <span class="text-[#F5F5F5]">➕</span>
+                    Ajouter un scénario
+                </summary>
+
+                <div class="space-y-4 mt-4">
+                    <h3 class="text-[#C4B89B] font-semibold">Nouveau scénario</h3>
+
+                    <form method="POST" action="{{ url_for('administration.ajouter_scenario') }}" class="space-y-4">
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div class="form-group">
+                                <label for="formation" class="form-label">Formation</label>
+                                <select id="formation" name="formation" class="form-select" required>
+                                    <option value="">Sélectionnez une formation</option>
+                                    <option value="CJ">Carrières Juridiques (CJ)</option>
+                                    <option value="GEA">Gestion des Entreprises et Administrations (GEA)</option>
+                                    <option value="GEII">Génie Électrique et Informatique Industrielle (GEII)</option>
+                                    <option value="INFO">Informatique (INFO)</option>
+                                    <option value="RT">Réseaux et Télécommunications (RT)</option>
+                                    <option value="STID">Science des Données (STID)</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="annee" class="form-label">Année</label>
+                                <select id="annee" name="annee" class="form-select" required>
+                                    <option value="">Sélectionnez une année</option>
+                                    <option value="2021/2022">2021/2022</option>
+                                    <option value="2022/2023">2022/2023</option>
+                                    <option value="2023/2024" selected>2023/2024</option>
+                                    <option value="2024/2025">2024/2025</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="niveau_source" class="form-label">Niveau source</label>
+                                <select id="niveau_source" name="niveau_source" class="form-select" required>
+                                    <option value="">Sélectionnez un niveau source</option>
+                                    <option value="BUT1">BUT1</option>
+                                    <option value="BUT2">BUT2</option>
+                                    <option value="BUT3">BUT3</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="decision" class="form-label">Décision</label>
+                                <select id="decision" name="decision" class="form-select" required>
+                                    <option value="">Sélectionnez une décision</option>
+                                    <option value="ADM">Admis (ADM)</option>
+                                    <option value="AJ">Ajourné (AJ)</option>
+                                    <option value="PASD">Passage partiel (PASD)</option>
+                                    <option value="RED">Redoublement (RED)</option>
+                                    <option value="NAR">Non admis – réorientation (NAR)</option>
+                                    <option value="ADJ">Admis par décision du jury (ADJ)</option>
+                                    <option value="ADSUP">Admission supérieure (ADSUP)</option>
+                                    <option value="DEM">Démission (DEM)</option>
+                                    <option value="DEF">Défaillant (DEF)</option>
+                                    <option value="ABL">Abandon long (ABL)</option>
+                                    <option value="ABAN">Abandon (ABAN)</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="destination" class="form-label">Destination</label>
+                                <select id="destination" name="destination" class="form-select" required>
+                                    <option value="">Sélectionnez une destination</option>
+                                    <option value="BUT2">BUT2</option>
+                                    <option value="BUT3">BUT3</option>
+                                    <option value="DIPLOME">DIPLOME</option>
+                                    <option value="ABANDON">ABANDON</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3">
+                            <button type="submit" class="btn btn-primary">
+                                Ajouter le scénario
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </details>
+
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse">
+                    <thead>
+                        <tr class="border-b border-[#C4B89B]/30">
+                            <th class="text-left p-3 text-[#C4B89B] font-semibold">Formation</th>
+                            <th class="text-left p-3 text-[#C4B89B] font-semibold">Année</th>
+                            <th class="text-left p-3 text-[#C4B89B] font-semibold">Niveau</th>
+                            <th class="text-left p-3 text-[#C4B89B] font-semibold">Décision</th>
+                            <th class="text-left p-3 text-[#C4B89B] font-semibold">Destination</th>
+                            <th class="text-left p-3 text-[#C4B89B] font-semibold">Date</th>
+                            <th class="text-left p-3 text-[#C4B89B] font-semibold">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scenariosList">
+                        {% if scenarios %}
+                            {% for scenario in scenarios %}
+                            <tr class="border-b border-[#C4B89B]/20 hover:bg-[#2B3E5F]/30 transition-colors">
+                                <td class="p-3 text-[#F5F5F5]">{{ scenario.formation }}</td>
+                                <td class="p-3 text-[#F5F5F5]">{{ scenario.annee }}</td>
+                                <td class="p-3 text-[#F5F5F5]">{{ scenario.niveau_source }}</td>
+                                <td class="p-3 text-[#F5F5F5]">
+                                    {% set decision_labels = {
+                                        'ADM': 'Admis (ADM)',
+                                        'AJ': 'Ajourné (AJ)',
+                                        'PASD': 'Passage partiel (PASD)',
+                                        'RED': 'Redoublement (RED)',
+                                        'NAR': 'Non admis – réorientation (NAR)',
+                                        'ADJ': 'Admis par décision du jury (ADJ)',
+                                        'ADSUP': 'Admission supérieure (ADSUP)',
+                                        'DEM': 'Démission (DEM)',
+                                        'DEF': 'Défaillant (DEF)',
+                                        'ABL': 'Abandon long (ABL)',
+                                        'ABAN': 'Abandon (ABAN)'
+                                    } %}
+                                    {{ decision_labels.get(scenario.decision, scenario.decision) }}
+                                </td>
+                                <td class="p-3 text-[#F5F5F5]">{{ scenario.destination }}</td>
+                                <td class="p-3 text-[#F5F5F5] opacity-80">{{ scenario.created_at[:10] if scenario.created_at else '' }}</td>
+                                <td class="p-3">
+                                    <form method="POST" action="{{ url_for('administration.supprimer_scenario', scenario_id=scenario.id) }}">
+                                        <button
+                                            type="submit"
+                                            class="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600 transition-colors text-sm"
+                                        >
+                                            Supprimer
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="7" class="p-8 text-center text-[#F5F5F5] opacity-60">
+                                    Aucun scénario configuré. Cliquez sur "Ajouter un scénario" pour commencer.
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

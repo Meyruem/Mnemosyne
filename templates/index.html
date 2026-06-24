@@ -1,0 +1,90 @@
+{% extends "layout.html" %}
+
+{% block title %}Mnémosyne - Accueil{% endblock %}
+{% block body_class %}page-fit{% endblock %}
+
+{% block extra_head %}
+<style>
+.home-grid { display:flex; gap:3.4rem; align-items:center; width:100%; max-width:1320px; }
+
+.home-statue { flex:0 0 360px; display:flex; flex-direction:column; align-items:center; }
+.home-statue img { max-height:520px; width:auto; mix-blend-mode:lighten;
+  filter:drop-shadow(0 12px 34px rgba(0,0,0,.5)); }
+.statue-cap { color:#9FB0C4; font-size:.85rem; font-style:italic; margin-top:.7rem; text-align:center; }
+
+.home-content { flex:1; }
+.home-logo { width:120px; height:120px; border-radius:20px; margin-bottom:.9rem; }
+.home-content h1 { color:#F5F5F5; font-size:3.4rem; font-weight:800; line-height:1.04; margin-bottom:.7rem; }
+.home-content .tagline { color:#F5F5F5; opacity:.88; font-size:1.22rem; line-height:1.55; margin-bottom:1.6rem; max-width:640px; }
+.home-form-card { background:#1F2D44; border:2px solid var(--color-gold); border-radius:18px; padding:2.1rem; max-width:640px; }
+.home-form-card h2 { color:#F5F5F5; font-size:1.7rem; font-weight:700; margin-bottom:1.3rem; }
+.home-form-card label { display:block; color:#C4B89B; font-weight:600; font-size:.95rem; margin-bottom:.45rem; }
+.home-form-row { display:flex; gap:1.2rem; }
+.home-form-row > div { flex:1; }
+.home-form-card select { width:100%; padding:.9rem; font-size:1.05rem; border-radius:12px; background:#16233b; color:#F5F5F5;
+  border:1px solid var(--color-gold); margin-bottom:1.3rem; }
+.home-form-card select:focus { outline:none; border-color:#F5F5F5; }
+.home-submit { width:100%; padding:1rem; background:var(--color-gold); color:#1F2D44; border:none;
+  border-radius:12px; font-weight:700; font-size:1.2rem; cursor:pointer; transition:opacity .2s, transform .2s; }
+.home-submit:hover { opacity:.92; transform:translateY(-1px); }
+@media (max-width:900px){
+  .page-fit .main-content { overflow:auto; }
+  .home-grid { flex-direction:column; gap:1.6rem; }
+  .home-statue { flex:0 0 auto; }
+  .home-statue img { max-height:280px; }
+  .home-form-row { flex-direction:column; gap:0; }
+  .home-content h1 { font-size:2.6rem; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4">
+  <div class="home-grid mx-auto">
+
+    <div class="home-statue">
+      <img src="{{ url_for('static', filename='img/statue-mnemosyne.webp') }}"
+           alt="Statue de Mnémosyne, déesse de la mémoire"
+           onerror="this.closest('.home-statue').style.display='none'">
+      <span class="statue-cap">Mnémosyne, déesse de la mémoire<br>— qui veille sur les parcours étudiants</span>
+    </div>
+
+    <div class="home-content">
+      <h1>Mnémosyne</h1>
+      <p class="tagline">
+        Plateforme de suivi des cohortes étudiantes de l'IUT de Villetaneuse.
+        Visualisez les parcours BUT (validation, redoublement, abandon, réorientation)
+        grâce à des diagrammes de Sankey interactifs.
+      </p>
+      <div class="home-form-card">
+        <h2>Sélectionner une cohorte</h2>
+        <form method="GET" action="{{ url_for('sankey') }}">
+          <div class="home-form-row">
+            <div>
+              <label for="year">Année universitaire</label>
+              <select id="year" name="year">
+                <option value="2021/2022">2021/2022</option>
+                <option value="2022/2023">2022/2023</option>
+                <option value="2023/2024" selected>2023/2024</option>
+                <option value="2024/2025">2024/2025</option>
+              </select>
+            </div>
+            <div>
+              <label for="department">Département</label>
+              <select id="department" name="department">
+                <option value="INFO">Informatique (INFO)</option>
+                <option value="GEII">GEII</option>
+                <option value="GEA">GEA</option>
+                <option value="CJ">Carrières Juridiques</option>
+                <option value="RT">Réseaux &amp; Télécoms</option>
+                <option value="STID">Science des Données</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="home-submit">Consulter le diagramme</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

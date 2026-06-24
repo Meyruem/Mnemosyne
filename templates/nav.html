@@ -1,0 +1,22 @@
+<header class="site-header">
+    <div class="header-inner container mx-auto">
+
+        <a href="{{ url_for('index') }}" class="header-logo-link">
+            <span class="logo-badge">
+                <img src="{{ url_for('static', filename='img/0d52dbccec2537d47c846437f66b1e3bb4de8fe9.png') }}" alt="Mnémosyne">
+            </span>
+            <span class="header-brand">Mnémosyne</span>
+        </a>
+
+        <nav class="header-nav">
+            <a href="{{ url_for('index') }}" class="header-link {{ 'active' if request.endpoint == 'index' }}">Accueil</a>
+            {% if session.get('est_admin') %}
+                <a href="{{ url_for('administration.dashboard') }}"
+                   class="header-btn {{ 'active' if request.endpoint == 'administration.dashboard' }}">Administration</a>
+                <a href="{{ url_for('administration.logout') }}" class="header-link">Déconnexion</a>
+            {% else %}
+                <a href="{{ url_for('administration.login') }}" class="header-btn">Connexion</a>
+            {% endif %}
+        </nav>
+    </div>
+</header>

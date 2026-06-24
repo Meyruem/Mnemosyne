@@ -1,0 +1,93 @@
+{% extends "layout.html" %}
+
+{% block title %}Mnémosyne - Inscription{% endblock %}
+
+{% block content %}
+<div class="min-h-[80vh] flex items-center justify-center px-4">
+    <div class="w-full max-w-[500px] p-8 bg-[#1F2D44] border-2 border-[#C4B89B] rounded-[15px]">
+        <h1 class="text-[#F5F5F5] text-center mb-8 text-2xl font-bold">Créer un compte</h1>
+
+        {% if error %}
+        <div class="message message-error mb-6">
+            <span class="text-red-400">⚠️</span>
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <form id="signinForm" class="space-y-6">
+            <div>
+                <label for="email" class="block text-[#F5F5F5] mb-2 font-medium">
+                    Email
+                </label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="votre.email@exemple.fr"
+                    class="form-input"
+                    required
+                />
+            </div>
+
+            <div>
+                <label for="username" class="block text-[#F5F5F5] mb-2 font-medium">
+                    Nom d'utilisateur
+                </label>
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    placeholder="Choisissez un nom d'utilisateur"
+                    class="form-input"
+                    required
+                />
+            </div>
+
+            <div>
+                <label for="password" class="block text-[#F5F5F5] mb-2 font-medium">
+                    Mot de passe
+                </label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Choisissez un mot de passe sécurisé"
+                    class="form-input"
+                    required
+                />
+            </div>
+
+            <div>
+                <label for="confirm_password" class="block text-[#F5F5F5] mb-2 font-medium">
+                    Confirmer le mot de passe
+                </label>
+                <input
+                    type="password"
+                    id="confirm_password"
+                    name="confirm_password"
+                    placeholder="Confirmez votre mot de passe"
+                    class="form-input"
+                    required
+                />
+            </div>
+
+            <button
+                type="submit"
+                class="w-full py-3 bg-[#C4B89B] text-[#2B3E5F] rounded-lg font-semibold hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                id="signinButton"
+            >
+                Créer mon compte
+            </button>
+        </form>
+
+        <div class="text-center mt-6">
+            <p class="text-[#F5F5F5] opacity-80">
+                Déjà un compte ?
+                <a href="{{ url_for('administration.login') }}" class="text-[#C4B89B] hover:underline ml-1">
+                    Se connecter
+                </a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

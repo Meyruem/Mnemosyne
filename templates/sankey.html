@@ -1,0 +1,261 @@
+{% extends "layout.html" %}
+
+{% block title %}Mnémosyne - Diagramme Sankey{% endblock %}
+
+{% block extra_head %}
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="https://unpkg.com/d3-sankey@0.12.3/dist/d3-sankey.min.js"></script>
+<style>
+#sankey-card { background:#16233b; border:1px solid rgba(196,184,155,.25); border-radius:14px; padding:18px 18px 8px; }
+#sankey-scroll { overflow-x:auto; }
+#sankey-svg { min-width:820px; display:block; margin:0 auto; }
+.node { cursor:grab; }
+.node rect { shape-rendering:geometricPrecision; }
+.node.dragging { cursor:grabbing; }
+.node.dragging rect { stroke:#F5F5F5 !important; stroke-width:2; }
+.node text { fill:#F5F5F5; pointer-events:none; }
+.link { fill:none; stroke-opacity:.5; transition:stroke-opacity .15s, filter .15s; }
+.link:hover { stroke-opacity:.85; filter:brightness(1.25); }
+.hint-drag { color:#9FB0C4; font-size:.78rem; text-align:center; margin-top:6px; }
+.legend-box { background:#1F2D44; border:2px solid #C4B89B; border-radius:10px; padding:12px 14px; min-width:150px; }
+.legend-title { color:#F5F5F5; font-weight:600; font-size:.85rem; margin-bottom:8px; }
+.legend-row { display:flex; align-items:center; gap:8px; margin:6px 0; color:#C4B89B; }
+.legend-ico { width:18px; text-align:center; font-size:.95rem; }
+.legend-label { color:#F5F5F5; font-size:.8rem; }
+.kpi { background:#1F2D44; border:1px solid rgba(196,184,155,.30); border-radius:12px; padding:14px; text-align:center; }
+.kpi .k-icon { color:#C4B89B; font-size:1rem; }
+.kpi .k-val { color:#F5F5F5; font-size:1.9rem; font-weight:700; line-height:1.1; }
+.kpi .k-lab { color:#C4B89B; font-size:.8rem; font-weight:600; }
+.kpi .k-sub { color:#9FB0C4; font-size:.7rem; }
+.sankey-tooltip { position:absolute; background:#1F2D44; color:#F5F5F5; padding:8px 12px; border-radius:8px;
+    font-size:12px; pointer-events:none; opacity:0; transition:opacity .15s; border:2px solid #C4B89B;
+    box-shadow:0 6px 14px rgba(0,0,0,.45); z-index:1000; white-space:pre-line; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    {% if not year or not department %}
+        <div class="text-center py-12">
+            <div class="bg-yellow-600/20 border border-yellow-600/50 rounded-lg p-8 max-w-md mx-auto">
+                <h2 class="text-[#F5F5F5] text-xl font-bold mb-4">Paramètres manquants</h2>
+                <p class="text-[#F5F5F5] opacity-80 mb-6">Veuillez sélectionner une année et une formation depuis l'accueil.</p>
+                <a href="/" class="inline-block px-6 py-3 bg-[#C4B89B] text-[#2B3E5F] rounded-lg hover:opacity-90 transition-opacity">Retour à l'accueil</a>
+            </div>
+        </div>
+    {% else %}
+        <div class="text-center mb-6">
+            <h1 class="text-[#F5F5F5] text-3xl font-bold">Diagramme de Sankey – Flux Étudiants</h1>
+            <p id="subTitle" class="text-[#C4B89B] mt-1 text-lg">{{ department }} – Année {{ year }}</p>
+            <p id="cohortLine" class="text-[#F5F5F5] opacity-80 text-sm mt-1"></p>
+        </div>
+
+        <div id="loadingState" class="text-center py-12">
+            <div class="inline-block">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-[#C4B89B] mx-auto mb-4"></div>
+                <p class="text-[#F5F5F5] opacity-80">Génération du diagramme…</p>
+            </div>
+        </div>
+
+        <div id="errorMessage" class="hidden text-center py-12">
+            <div class="bg-red-600/20 border border-red-600/50 rounded-lg p-6 max-w-lg mx-auto">
+                <span class="text-red-400 text-2xl mb-2 block">❌</span>
+                <p class="text-[#F5F5F5]" id="errorText">Erreur lors du chargement.</p>
+            </div>
+        </div>
+
+        <div id="mainContent" class="hidden">
+            <div class="flex flex-col md:flex-row gap-4 items-stretch mb-2">
+                <div id="sankey-card" class="flex-1">
+                    <div id="sankey-scroll"><div id="sankey-svg"></div></div>
+                </div>
+                <div class="legend-box self-start" id="legend"></div>
+            </div>
+            <p class="hint-drag mb-6">Astuce : cliquez-glissez un bloc pour le déplacer et mieux lire les flux.</p>
+
+            <h3 class="text-[#C4B89B] text-center text-lg font-semibold mb-3">Indicateurs – Décisions de jury (BUT1)</h3>
+            <div id="kpis" class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8"></div>
+
+            <div class="bg-[#2B3E5F] rounded-lg border border-[#C4B89B]/30 p-6 mb-6">
+                <h3 class="text-[#C4B89B] mb-4 text-lg font-semibold text-center">Résultats des scénarios</h3>
+                {% if scenario_results %}
+                <div class="space-y-3">
+                    {% for r in scenario_results %}
+                    <div class="bg-[#1F2D44] border border-[#C4B89B]/30 rounded-lg px-4 py-3 text-[#F5F5F5]">
+                        {{ r.niveau_source }} → {{ r.destination }} ({{ r.decision }}) :
+                        {{ '%.1f'|format(r.percent) }}% ({{ r.numerator }}/{{ r.denominator }})
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center text-[#F5F5F5] opacity-60">Aucun scénario actif pour cette formation et cette année.</div>
+                {% endif %}
+            </div>
+
+            <div class="flex justify-center gap-4">
+                <button onclick="loadFlux()" class="px-6 py-3 bg-[#C4B89B] text-[#2B3E5F] rounded-lg hover:opacity-90 transition-opacity">Actualiser</button>
+                <a href="/" class="px-6 py-3 bg-[#2B3E5F] border border-[#C4B89B]/40 text-[#F5F5F5] rounded-lg hover:opacity-90 transition-opacity">Accueil</a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const YEAR = "{{ year }}";
+const DEPT = "{{ department }}";
+
+const NODE_COLORS = {
+    BUT1:'#3D5A80', BUT2:'#2B3E5F', BUT3:'#1F2D44',
+    ADM:'#C4B89B', PASD:'#A99A7C', ADJ:'#D4CFC4', POURSUITE:'#8FA0B8',
+    REDOUBLANT:'#8B8275', ABANDON:'#6B6458', DIPLOME:'#C4B89B', DEFAULT:'#C4B89B'
+};
+const LINK_COLORS = {
+    ADM:'#C4B89B', PASD:'#A99A7C', ADJ:'#D4CFC4', POURSUITE:'#8FA0B8',
+    RED:'#8B8275', NAR:'#6B6458', DEFAULT:'#A99A7C'
+};
+const DEC_LABELS = { ADM:'Admis', PASD:'Passage partiel', ADJ:'Admis jury', RED:'Redoublement', NAR:'Réorientation', POURSUITE:'Poursuite' };
+const DEC_ICONS  = { ADM:'✓', PASD:'⚠', RED:'↻', NAR:'⊘', ADJ:'⚑', POURSUITE:'➜' };
+
+function nodeColor(d) {
+    if (d.type === 'level') {
+        if (d.label.includes('BUT1')) return NODE_COLORS.BUT1;
+        if (d.label.includes('BUT2')) return NODE_COLORS.BUT2;
+        if (d.label.includes('BUT3')) return NODE_COLORS.BUT3;
+        return NODE_COLORS.BUT2;
+    }
+    if (d.type === 'diplome')  return NODE_COLORS.DIPLOME;
+    if (d.type === 'redouble') return NODE_COLORS.REDOUBLANT;
+    if (d.type === 'abandon')  return NODE_COLORS.ABANDON;
+    if (d.type === 'decision') {
+        const code = d.id.split('_').slice(1).join('_');
+        return NODE_COLORS[code] || NODE_COLORS.DEFAULT;
+    }
+    return NODE_COLORS.DEFAULT;
+}
+function linkColor(d) { return LINK_COLORS[d.decision] || LINK_COLORS.DEFAULT; }
+
+let tooltip = null;
+document.addEventListener('DOMContentLoaded', () => {
+    tooltip = d3.select('body').append('div').attr('class','sankey-tooltip').style('opacity',0);
+    loadFlux();
+});
+function tip(e, html){ tooltip.style('opacity',1).html(html).style('left',(e.pageX+12)+'px').style('top',(e.pageY-10)+'px'); }
+function hideTip(){ tooltip.style('opacity',0); }
+function show(id){ document.getElementById(id).classList.remove('hidden'); }
+function hide(id){ document.getElementById(id).classList.add('hidden'); }
+function showError(msg){ hide('loadingState'); hide('mainContent'); show('errorMessage'); document.getElementById('errorText').textContent = msg; }
+
+function loadFlux() {
+    if (!YEAR || !DEPT) return;
+    show('loadingState'); hide('errorMessage'); hide('mainContent');
+    fetch(`/consultation/api/cohorte_flux?year=${encodeURIComponent(YEAR)}&department=${encodeURIComponent(DEPT)}`)
+        .then(r => r.json())
+        .then(data => {
+            const m = data.meta || {};
+            if (!data.nodes || !data.nodes.length || !m.total) {
+                showError(`Aucune cohorte BUT1 trouvée pour ${DEPT} en ${YEAR}. (Essayez une autre année : les BUT1 INFO commencent en 2023/2024.)`);
+                return;
+            }
+            hide('loadingState'); hide('errorMessage'); show('mainContent');
+            document.getElementById('cohortLine').textContent = `Cohorte : ${m.total} étudiants • Formation : ${m.formation}`;
+            renderKpis(m);
+            renderSankey(data);
+        })
+        .catch(e => showError(e.message || 'Erreur de chargement'));
+}
+
+function renderKpis(meta) {
+    const order = ['ADM','PASD','RED','NAR','ADJ','ADSUP'];
+    const ind = meta.indicateurs || {};
+    const present = order.filter(k => ind[k]).concat(Object.keys(ind).filter(k => !order.includes(k)));
+    const top = present.slice(0,5);
+    const subs = {ADM:'Validé',PASD:'Validé partiel',RED:'Redoublement',NAR:'Réorientation',ADJ:'Décision jury',ADSUP:'Admission sup.'};
+    document.getElementById('kpis').innerHTML = top.map(k => `
+        <div class="kpi">
+            <div class="k-icon">${DEC_ICONS[k]||'•'} <span class="k-lab">${k}</span></div>
+            <div class="k-val">${ind[k]||0}</div>
+            <div class="k-sub">${subs[k]||DEC_LABELS[k]||k}</div>
+        </div>`).join('');
+}
+
+function trunc(s, n){ return s.length > n ? s.slice(0, n) + '…' : s; }
+
+function renderSankey(data) {
+    const host = document.getElementById('sankey-svg');
+    host.innerHTML = '';
+    const nodes = data.nodes.map(d => Object.assign({}, d));
+    const links = data.links.map(d => Object.assign({}, d));
+
+    const maxCol = d3.max(nodes, d => d.col) || 1;
+    const NODE_W = 64;
+    const width  = Math.max(820, (maxCol + 1) * 140);
+    const height = 540;
+    const margin = {top:18, right:70, bottom:18, left:70};
+
+    const svg = d3.select('#sankey-svg').append('svg')
+        .attr('width', width).attr('height', height + margin.top + margin.bottom)
+        .append('g').attr('transform', `translate(0,${margin.top})`);
+
+    const sankey = d3.sankey().nodeWidth(NODE_W).nodePadding(22)
+        .extent([[margin.left, 0], [width - margin.right, height]]);
+    const graph = sankey({ nodes, links });
+
+    const linkSel = svg.append('g').selectAll('path').data(graph.links).enter().append('path')
+        .attr('class','link').attr('d', d3.sankeyLinkHorizontal())
+        .attr('stroke', linkColor).attr('stroke-width', d => Math.max(2, d.width))
+        .on('mousemove', (e,d) => tip(e, `${d.value} étudiant(s)\n${d.source.label} → ${d.target.label}`))
+        .on('mouseleave', hideTip);
+
+    const drag = d3.drag()
+        .subject(d => ({x:d.x0, y:d.y0}))
+        .on('start', function(){ d3.select(this).raise().classed('dragging', true); })
+        .on('drag', function(event, d){
+            const w = d.x1 - d.x0, h = d.y1 - d.y0;
+            d.x0 = Math.max(0, Math.min(width - w, event.x));
+            d.y0 = Math.max(0, Math.min(height - h, event.y));
+            d.x1 = d.x0 + w; d.y1 = d.y0 + h;
+            d3.select(this).attr('transform', `translate(${d.x0},${d.y0})`);
+            sankey.update(graph);
+            linkSel.attr('d', d3.sankeyLinkHorizontal());
+        })
+        .on('end', function(){ d3.select(this).classed('dragging', false); });
+
+    const node = svg.append('g').selectAll('g').data(graph.nodes).enter().append('g')
+        .attr('class','node').attr('transform', d => `translate(${d.x0},${d.y0})`).call(drag);
+
+    node.append('rect')
+        .attr('width', d=>d.x1-d.x0).attr('height', d=>Math.max(24, d.y1-d.y0))
+        .attr('fill', nodeColor).attr('rx',6)
+        .attr('stroke', 'rgba(245,245,245,.18)').attr('stroke-width',1)
+        .on('mousemove', (e,d) => tip(e, `${d.label}\n${d.value} étudiant(s)`))
+        .on('mouseleave', hideTip);
+
+    node.append('text')
+        .attr('x', d=>(d.x1-d.x0)/2).attr('y', d=>Math.max(24, d.y1-d.y0)/2 - 6)
+        .attr('text-anchor','middle').attr('dominant-baseline','middle')
+        .attr('font-size','10px').attr('font-weight','600')
+        .text(d => trunc(d.label, 9));
+    node.append('text')
+        .attr('x', d=>(d.x1-d.x0)/2).attr('y', d=>Math.max(24, d.y1-d.y0)/2 + 8)
+        .attr('text-anchor','middle').attr('dominant-baseline','middle')
+        .attr('font-size','9px').attr('opacity','.85')
+        .text(d => `(${d.value})`);
+
+    renderLegend(graph.links);
+}
+
+function renderLegend(links) {
+    const present = [], seen = new Set();
+    links.forEach(l => { if (l.decision && !seen.has(l.decision)) { seen.add(l.decision); present.push(l.decision); } });
+    const wanted = ['ADM','PASD','ADJ','RED','NAR','POURSUITE'];
+    present.sort((a,b) => (wanted.indexOf(a)+99)%100 - (wanted.indexOf(b)+99)%100);
+    document.getElementById('legend').innerHTML = '<div class="legend-title">Décisions</div>' + present.map(d => `
+        <div class="legend-row">
+            <span class="legend-ico">${DEC_ICONS[d]||'•'}</span>
+            <span class="legend-label">${d} – ${DEC_LABELS[d]||d}</span>
+        </div>`).join('');
+}
+</script>
+{% endblock %}

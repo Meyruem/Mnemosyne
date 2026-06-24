@@ -1,0 +1,74 @@
+{% extends "layout.html" %}
+
+{% block title %}Mnémosyne - Consultation des Cohortes{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+
+    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8">
+        <div>
+            <h1 class="text-[#F5F5F5] mb-1 text-3xl font-bold">Consultation des Cohortes</h1>
+            <p class="text-[#F5F5F5] opacity-80">
+                Année {{ year }} | Formation {{ department }}
+            </p>
+        </div>
+        <div class="flex gap-4">
+            <a href="{{ url_for('index') }}" class="btn btn-secondary">
+                <span class="text-[#2B3E5F]">←</span>
+                Retour à l'accueil
+            </a>
+            <a href="/sankey?year={{ year }}&department={{ department }}" class="btn btn-primary">
+                <span class="text-[#2B3E5F]">📊</span>
+                Voir le diagramme Sankey
+            </a>
+        </div>
+    </div>
+
+    <section class="card mb-8">
+        <div class="card-header">
+            <span class="text-[#C4B89B] text-xl">📈</span>
+            <h2 class="card-title">Indicateurs de la cohorte</h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-[#2B3E5F] p-6 rounded-lg border border-[#C4B89B]/30">
+                <div class="text-3xl font-bold text-[#C4B89B] mb-2">{{ sankey_data.total if sankey_data else 0 }}</div>
+                <div class="text-[#F5F5F5] opacity-80">Total étudiants</div>
+            </div>
+            <div class="bg-[#2B3E5F] p-6 rounded-lg border border-[#C4B89B]/30">
+                <div class="text-3xl font-bold text-green-400 mb-2">{{ sankey_data.indicateurs.get('ADM', 0) if sankey_data else 0 }}</div>
+                <div class="text-[#F5F5F5] opacity-80">Admis</div>
+            </div>
+            <div class="bg-[#2B3E5F] p-6 rounded-lg border border-[#C4B89B]/30">
+                <div class="text-3xl font-bold text-yellow-400 mb-2">{{ sankey_data.indicateurs.get('AJ', 0) if sankey_data else 0 }}</div>
+                <div class="text-[#F5F5F5] opacity-80">Ajournés</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-header">
+            <span class="text-[#C4B89B] text-xl">🔍</span>
+            <h2 class="card-title">Actions disponibles</h2>
+        </div>
+
+        <div class="space-y-4">
+            <p class="text-[#F5F5F5] opacity-80">
+                Explorez les données de la cohorte avec le diagramme Sankey interactif.
+            </p>
+
+            <div class="flex flex-col sm:flex-row gap-4">
+                <a href="/sankey?year={{ year }}&department={{ department }}" class="btn btn-primary">
+                    <span class="text-[#2B3E5F]">📊</span>
+                    Diagramme Sankey
+                </a>
+
+                <a href="/cohorts?year={{ year }}&department={{ department }}" class="btn btn-secondary">
+                    <span class="text-[#2B3E5F]">🖨️</span>
+                    Imprimer cette page
+                </a>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

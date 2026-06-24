@@ -1,0 +1,55 @@
+{% extends "layout.html" %}
+
+{% block title %}Mnémosyne - Connexion{% endblock %}
+{% block body_class %}page-fit{% endblock %}
+
+{% block extra_head %}
+<style>
+.login-card {
+  width:100%; max-width:540px; background:#1F2D44; border:2px solid var(--color-gold);
+  border-radius:18px; padding:2.8rem;
+}
+.login-card h1 { color:#F5F5F5; text-align:center; font-size:2.1rem; font-weight:700; margin-bottom:.4rem; }
+.login-card .sub { color:#9FB0C4; text-align:center; font-size:1rem; margin-bottom:1.8rem; }
+.login-card label { display:block; color:#C4B89B; font-weight:600; font-size:.98rem; margin-bottom:.45rem; }
+.login-card input {
+  width:100%; padding:.95rem; font-size:1.05rem; border-radius:12px; background:#16233b; color:#F5F5F5;
+  border:1px solid var(--color-gold); margin-bottom:1.3rem;
+}
+.login-card input:focus { outline:none; border-color:#F5F5F5; }
+.login-submit {
+  width:100%; padding:1rem; background:var(--color-gold); color:#1F2D44; border:none;
+  border-radius:12px; font-weight:700; font-size:1.2rem; cursor:pointer; transition:opacity .2s, transform .2s;
+}
+.login-submit:hover { opacity:.92; transform:translateY(-1px); }
+.flash { padding:.8rem 1rem; border-radius:10px; margin-bottom:1rem; font-size:.95rem; }
+.flash.error { background:rgba(239,68,68,.15); border:1px solid rgba(239,68,68,.5); color:#fca5a5; }
+.flash.success { background:rgba(16,185,129,.15); border:1px solid rgba(16,185,129,.5); color:#6ee7b7; }
+.flash.info { background:rgba(196,184,155,.15); border:1px solid rgba(196,184,155,.5); color:#e8dfcb; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-card">
+  <h1>Connexion</h1>
+  <p class="sub">Espace administration Mnémosyne</p>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="flash {{ category if category in ['error','success'] else 'info' }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <form method="POST" action="{{ url_for('administration.login') }}">
+    <label for="username">Nom d'utilisateur</label>
+    <input type="text" id="username" name="username" placeholder="Votre identifiant" required>
+
+    <label for="password">Mot de passe</label>
+    <input type="password" id="password" name="password" placeholder="Votre mot de passe" required>
+
+    <button type="submit" class="login-submit">Se connecter</button>
+  </form>
+</div>
+{% endblock %}

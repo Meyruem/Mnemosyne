@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Mnémosyne - Suivi des Cohortes{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+
+    {% include 'nav.html' %}
+
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-logos">
+            <img class="footer-logo footer-logo-sorbonne" src="{{ url_for('static', filename='img/logo-sorbonne.jpg') }}"
+                 alt="Université Sorbonne Paris Nord" onerror="this.style.display='none'">
+            <img class="footer-logo" src="{{ url_for('static', filename='img/logo-iut-villetaneuse.png') }}"
+                 alt="IUT de Villetaneuse" onerror="this.style.display='none'">
+        </div>
+        <div class="footer-brand">UNIVERSITÉ SORBONNE PARIS NORD &middot; IUT DE VILLETANEUSE</div>
+        <p>© 2026 Mnémosyne &ndash; Suivi des cohortes étudiantes &ndash; Tous droits réservés.</p>
+    </footer>
+
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

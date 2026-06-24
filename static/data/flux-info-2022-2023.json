@@ -1,0 +1,43 @@
+{
+  "annee": "2022/2023",
+  "formation": "Informatique",
+  "sankey": [
+    {
+      "from": "BUT1",
+      "to": "BUT2",
+      "value": 450
+    },
+    {
+      "from": "BUT2",
+      "to": "ADM",
+      "value": 240
+    },
+    {
+      "from": "BUT2",
+      "to": "PASD",
+      "value": 90
+    },
+    {
+      "from": "BUT2",
+      "to": "RED",
+      "value": 110
+    },
+    {
+      "from": "BUT2",
+      "to": "NAR",
+      "value": 65
+    },
+    {
+      "from": "BUT2",
+      "to": "ADJ",
+      "value": 35
+    }
+  ],
+  "indicateurs": {
+    "ADM": 240,
+    "PASD": 90,
+    "RED": 110,
+    "NAR": 65,
+    "ADJ": 35
+  }
+}

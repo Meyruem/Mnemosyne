@@ -1,0 +1,43 @@
+{
+  "annee": "2022/2023",
+  "formation": "Carrières Juridiques",
+  "sankey": [
+    {
+      "from": "BUT1",
+      "to": "BUT2",
+      "value": 380
+    },
+    {
+      "from": "BUT2",
+      "to": "ADM",
+      "value": 180
+    },
+    {
+      "from": "BUT2",
+      "to": "PASD",
+      "value": 120
+    },
+    {
+      "from": "BUT2",
+      "to": "RED",
+      "value": 95
+    },
+    {
+      "from": "BUT2",
+      "to": "NAR",
+      "value": 45
+    },
+    {
+      "from": "BUT2",
+      "to": "ADJ",
+      "value": 25
+    }
+  ],
+  "indicateurs": {
+    "ADM": 180,
+    "PASD": 120,
+    "RED": 95,
+    "NAR": 45,
+    "ADJ": 25
+  }
+}
